@@ -1,0 +1,46 @@
+{
+  "name": "bsc-sso",
+  "version": "0.1.0",
+  "description": "Servidor de autorización del grupo bsc: decide qué aplicación puede consumir qué servicio y emite los tokens de acceso",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/server/main.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.js --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "deps": "depcruise src",
+    "dup": "jscpd",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run deps && npm run dup && npm test"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "typebox": "^1.4.13"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/globals": "^30.5.2",
+    "@types/node": "^24.19.5",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.3.0",
+    "jest": "^30.5.2",
+    "jscpd": "^5.5.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-jsdoc": "^1.11.1",
+    "ts-jest": "^29.4.16",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.79.0"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false
+  }
+}

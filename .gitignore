@@ -1,0 +1,12 @@
+# Dependencias y artefactos
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+secrets/
+.claude/settings.local.json

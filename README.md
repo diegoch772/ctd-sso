@@ -1,0 +1,75 @@
+# SSO
+
+Decide qué aplicación del grupo bsc puede consumir qué servicio de otra, y lo acredita con tokens de acceso que cada API valida por su cuenta.
+
+> En desarrollo. Están implementados el dominio y los casos de uso del registro. Todavía no hay persistencia, emisión de tokens ni endpoints HTTP: el servidor arranca, pero no expone rutas.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [Design doc](docs/design-doc.md) | Diseño inicial, alternativas descartadas y plan de implementación |
+| [Documentación técnica](docs/technical-documentation.md) | Módulos, modelo, reglas y casos de uso |
+| [Decisiones](docs/decisions/) | ADRs del componente |
+| [Mapa del sistema](../standards/docs/system-map.md) | Relación con el resto de componentes del grupo |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    C[Aplicación cliente] -->|1. credenciales y scopes| SSO
+    SSO -->|2. token| C
+    C -->|3. token| R[API destino]
+    R -.->|claves públicas| SSO
+    SSO --> DB[(MongoDB del SSO)]
+```
+
+## Stack tecnológico
+
+| Tecnología | Versión | Categoría |
+|---|---|---|
+| Node.js | 24 | Runtime |
+| TypeScript | 6.0 | Lenguaje |
+| Fastify | 5 | HTTP |
+| TypeBox | 1 | Validación |
+| Jest | 30 | Pruebas |
+
+TypeScript se queda en la 6.0 hasta que `ts-jest` y `typescript-eslint` admitan la 7.
+
+## Variables de entorno
+
+| Variable | Descripción | Obligatoria | Por defecto |
+|---|---|---|---|
+| `SSO_ISSUER` | URL pública del SSO, sin barra final. Es el emisor de los tokens | Sí | |
+| `SSO_MONGO_URI` | Cadena de conexión a MongoDB | Sí | |
+| `SSO_SIGNING_KEYS_FILE` | Ruta del archivo con las claves privadas de firma | Sí | |
+| `SSO_MONGO_DB` | Nombre de la base de datos | No | `sso` |
+| `SSO_PORT` | Puerto HTTP | No | `3000` |
+| `SSO_TOKEN_TTL_SECONDS` | Vida de los tokens, de 60 a 3600 | No | `300` |
+| `SSO_TOKEN_RATE_LIMIT` | Peticiones de token por minuto e IP | No | `60` |
+| `SSO_LOG_LEVEL` | Nivel de log de Pino | No | `info` |
+
+El servidor no arranca si falta una variable obligatoria o alguna tiene un valor inválido.
+
+## Inicio rápido
+
+Requiere Node.js 24. Con nvm, `nvm install` lee la versión de `.nvmrc`.
+
+```bash
+npm ci
+```
+
+Crea un archivo `.env` con las variables obligatorias y arranca en desarrollo:
+
+```bash
+npm run dev
+```
+
+| Comando | Qué hace |
+|---|---|
+| `npm run check` | Todas las comprobaciones: tipos, lint, formato, dependencias, duplicación y pruebas unitarias |
+| `npm test` | Pruebas unitarias con cobertura (mínimo 90 %) |
+| `npm run test:integration` | Pruebas de integración |
+| `npm run format` | Aplica el formato |
+| `npm run build` | Compila a `dist/` |
+| `npm start` | Ejecuta lo compilado |

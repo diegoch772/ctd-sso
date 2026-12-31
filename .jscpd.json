@@ -1,0 +1,6 @@
+{
+  "threshold": 3,
+  "minTokens": 50,
+  "path": ["src"],
+  "reporters": ["console"]
+}
