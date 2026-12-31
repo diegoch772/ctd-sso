@@ -12,11 +12,11 @@ No gestiona usuarios ni inicios de sesión, no conoce las rutas HTTP de las APIs
 
 | Módulo | Responsabilidad | Estado |
 |---|---|---|
-| `registry` | Aplicaciones, servicios, secretos de cliente y concesiones | Dominio y casos de uso |
-| `token` | Emisión y verificación de tokens, claves de firma, JWKS y metadatos | Pendiente |
-| `common` | Puertos transversales: reloj, identificadores y valores aleatorios | Puertos |
+| `registry` | Aplicaciones, servicios, secretos de cliente y concesiones | Falta la persistencia y la API |
+| `token` | Emisión y verificación de tokens, claves de firma y JWKS | Faltan los endpoints |
+| `common` | Reloj, identificadores y valores aleatorios | Completo |
 
-Un módulo no importa a otro. Cuando `token` necesite autorizar a un cliente declarará su propio puerto, y la raíz de composición lo conectará con el caso de uso `authorize-client` de `registry`.
+Un módulo no importa a otro. `token` declara el puerto `ClientAuthorizerPort` con lo que necesita, y el caso de uso `authorize-client` de `registry` lo cumple. La raíz de composición los conecta; `test/modules/token/token-flow.test.ts` muestra cómo.
 
 Las reglas de dependencias entre capas y módulos están en `.dependency-cruiser.js` y se comprueban con `npm run deps`.
 
@@ -61,15 +61,55 @@ Un rechazo devuelve `invalid_client` o `invalid_scope` sin más detalle. No dist
 
 ### Errores
 
-Los commands y las consultas de administración lanzan `RegistryError`, con un `code` que la capa HTTP traducirá a su respuesta. `authorize-client` es la excepción: devuelve el rechazo como un resultado tipado, porque es un desenlace normal y porque lo consume otro módulo, que así no necesita conocer los errores de `registry`.
+Los commands y las consultas de administración lanzan `RegistryError`, con un `code` que la capa HTTP traducirá a su respuesta (por ejemplo, `APPLICATION_NOT_FOUND` a un 404). `authorize-client` es la excepción: devuelve el rechazo como un resultado tipado, porque es un desenlace normal y porque lo consume otro módulo, que así no necesita conocer los errores de `registry`.
 
 ### Escrituras concurrentes
 
 `Application` y `Service` llevan una `version` que sube con cada cambio. El repositorio solo guarda si la versión almacenada es la inmediatamente anterior; si no, la operación falla con `CONCURRENT_UPDATE`. Sin esta comprobación, cambiar el nombre de una aplicación mientras otra persona revoca uno de sus secretos podría devolver a la vida el secreto revocado, porque los secretos se guardan dentro de la aplicación.
 
+Cada aplicación y cada servicio tiene su propia `version`, y son independientes: cambiar un servicio no altera la de su aplicación. Las concesiones no la llevan porque no se modifican, solo se crean y se retiran. Es un dato interno: la API de administración no lo pedirá ni lo mostrará.
+
 ### Primer administrador
 
 `bootstrap-admin` registra la aplicación `sso` con los servicios `admin-read` y `admin-write`, y crea una aplicación administradora con ambas concesiones. Se niega si alguna aplicación ya tiene `sso:admin-write`. La concesión de escritura es lo último que guarda, así que se puede repetir si falla a medias.
+
+### Secretos de cliente
+
+`ScryptSecretHasherAdapter` guarda `scrypt$N$r$p$sal$hash`. Como los parámetros van con cada hash, se puede subir el coste sin invalidar los secretos existentes.
+
+## Módulo token
+
+### Emisión
+
+`issue-access-token` pide la autorización a `ClientAuthorizerPort`, construye el token y lo firma. Si se rechaza al cliente o los scopes, devuelve el mismo `invalid_client` o `invalid_scope` y no firma nada.
+
+El token es un JWT con el perfil de RFC 9068, firmado con `RS256`:
+
+| Campo | Valor |
+|---|---|
+| `typ` (header) | `at+jwt` |
+| `kid` (header) | Clave activa |
+| `iss` | `SSO_ISSUER` |
+| `sub`, `client_id` | Aplicación cliente |
+| `aud` | Aplicación destino, una sola |
+| `scope` | Scopes concedidos, separados por espacios |
+| `iat`, `exp` | Emisión y caducidad, en segundos |
+| `jti` | UUID |
+
+### Verificación
+
+`verify-access-token` protegerá la API de administración, que es una API más del grupo con la audiencia `sso`. Comprueba firma, algoritmo, tipo, emisor, audiencia y vigencia, con 30 segundos de tolerancia de reloj, y después el scope exigido. Devuelve `invalid_token` o `insufficient_scope`, los dos casos de RFC 6750.
+
+### Claves de firma
+
+`SigningKeyFileAdapter` lee al arrancar el archivo indicado en `SSO_SIGNING_KEYS_FILE`:
+
+```json
+{ "activeKid": "2026-12", "keys": [{ "kty": "RSA", "alg": "RS256", "kid": "2026-12", "n": "...", "e": "AQAB", "d": "...", "p": "...", "q": "...", "dp": "...", "dq": "...", "qi": "..." }] }
+```
+
+- Firma la clave `activeKid` y se publican todas en el JWKS. Durante una rotación, los tokens de la clave anterior valen mientras esa clave siga en el archivo.
+- Exige claves RSA privadas de 2048 bits o más, con `kid` único. Si algo no cumple, falla sin citar el contenido del archivo.
 
 ## Pruebas
 

@@ -2,7 +2,7 @@
 
 Decide qué aplicación del grupo bsc puede consumir qué servicio de otra, y lo acredita con tokens de acceso que cada API valida por su cuenta.
 
-> En desarrollo. Están implementados el dominio y los casos de uso del registro. Todavía no hay persistencia, emisión de tokens ni endpoints HTTP: el servidor arranca, pero no expone rutas.
+> En desarrollo. Están implementados los casos de uso del registro y la emisión y verificación de tokens. Todavía no hay persistencia ni endpoints HTTP: el servidor arranca, pero no expone rutas.
 
 ## Documentación
 
@@ -32,6 +32,7 @@ flowchart LR
 | TypeScript | 6.0 | Lenguaje |
 | Fastify | 5 | HTTP |
 | TypeBox | 1 | Validación |
+| jose | 6 | JWT y JWKS |
 | Jest | 30 | Pruebas |
 
 TypeScript se queda en la 6.0 hasta que `ts-jest` y `typescript-eslint` admitan la 7.
