@@ -26,7 +26,7 @@ export class InMemoryApplications implements ApplicationRepositoryPort {
   }
 
   list({ offset, limit }: { offset: number; limit: number }) {
-    const all = [...this.stored.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+    const all = [...this.stored.values()].sort(by('key'));
     return Promise.resolve({ items: all.slice(offset, offset + limit), total: all.length });
   }
 
@@ -52,7 +52,9 @@ export class InMemoryServices implements ServiceRepositoryPort {
 
   listByApplication(applicationKey: string) {
     return Promise.resolve(
-      [...this.stored.values()].filter((service) => service.applicationKey === applicationKey),
+      [...this.stored.values()]
+        .filter((service) => service.applicationKey === applicationKey)
+        .sort(by('scope')),
     );
   }
 
@@ -75,11 +77,19 @@ export class InMemoryGrants implements GrantRepositoryPort {
   }
 
   listByClient(clientKey: string) {
-    return Promise.resolve(this.#all().filter((grant) => grant.clientKey === clientKey));
+    return Promise.resolve(
+      this.#all()
+        .filter((grant) => grant.clientKey === clientKey)
+        .sort(by('scope')),
+    );
   }
 
   listByScope(scope: string) {
-    return Promise.resolve(this.#all().filter((grant) => grant.scope === scope));
+    return Promise.resolve(
+      this.#all()
+        .filter((grant) => grant.scope === scope)
+        .sort(by('clientKey')),
+    );
   }
 
   insert(grant: Grant) {
@@ -167,6 +177,10 @@ export class RegistryFixture {
 
 export function secret(id: string, expiresAt: Date | null = null): ClientSecret {
   return { id, hash: `hashed:${id}`, createdAt: EARLIER, expiresAt };
+}
+
+function by<K extends string>(field: K) {
+  return (a: Record<K, string>, b: Record<K, string>) => (a[field] < b[field] ? -1 : 1);
 }
 
 function insertInto<T>(map: Map<string, T>, key: string, value: T): boolean {

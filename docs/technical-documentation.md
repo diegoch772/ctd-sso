@@ -12,7 +12,7 @@ No gestiona usuarios ni inicios de sesión, no conoce las rutas HTTP de las APIs
 
 | Módulo | Responsabilidad | Estado |
 |---|---|---|
-| `registry` | Aplicaciones, servicios, secretos de cliente y concesiones | Falta la persistencia y la API |
+| `registry` | Aplicaciones, servicios, secretos de cliente y concesiones | Falta la API |
 | `token` | Emisión y verificación de tokens, claves de firma y JWKS | Faltan los endpoints |
 | `common` | Reloj, identificadores y valores aleatorios | Completo |
 
@@ -77,6 +77,20 @@ Cada aplicación y cada servicio tiene su propia `version`, y son independientes
 
 `ScryptSecretHasherAdapter` guarda `scrypt$N$r$p$sal$hash`. Como los parámetros van con cada hash, se puede subir el coste sin invalidar los secretos existentes.
 
+### Persistencia
+
+El SSO tiene su propia base de datos MongoDB, que nadie más lee ([ADR de grupo 0001](../../standards/docs/system/decisions/0001-sso-own-database.md)).
+
+| Colección | `_id` | Índices adicionales |
+|---|---|---|
+| `applications` | Clave de la aplicación | Ninguno. Los secretos van embebidos |
+| `services` | Scope | `applicationKey` |
+| `grants` | UUID | Único `{ clientKey, scope }`; `scope` |
+
+- `ensureRegistryIndexes` crea los índices que falten y debe ejecutarse antes de aceptar peticiones: sin el índice único podrían guardarse concesiones repetidas.
+- La unicidad la garantiza la base de datos, no una consulta previa: `insert` intenta escribir y devuelve `false` si la clave ya existe. Consultar primero dejaría un hueco entre la consulta y la escritura.
+- Si MongoDB no responde, `connectMongo` falla a los 5 segundos.
+
 ## Módulo token
 
 ### Emisión
@@ -113,4 +127,8 @@ El token es un JWT con el perfil de RFC 9068, firmado con `RS256`:
 
 ## Pruebas
 
-Las unitarias están en `test/`, con la misma estructura que `src/`. Los casos de uso se prueban contra repositorios en memoria (`test/modules/registry/registry-fixture.ts`) que cumplen el contrato de los puertos, incluida la comprobación de versión.
+Las unitarias están en `test/`, con la misma estructura que `src/`. Los casos de uso se prueban contra repositorios en memoria (`test/modules/registry/registry-fixture.ts`) que cumplen el contrato de los puertos.
+
+Ese contrato está escrito como pruebas en `test/modules/registry/repository-contract.ts` y se ejecuta dos veces: contra los repositorios en memoria (`npm test`) y contra MongoDB (`npm run test:integration`). Un cambio en el comportamiento de un repositorio empieza por ahí.
+
+Las de integración necesitan `SSO_TEST_MONGO_URI`, con un usuario que pueda crear y borrar bases de datos. Cada ejecución usa una base nueva, `sso_test_<aleatorio>`, y la borra al terminar.

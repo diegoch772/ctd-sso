@@ -4,6 +4,7 @@ export interface ServiceRepositoryPort {
   findByScope(scope: string): Promise<Service | null>;
   /** Los scopes que no existen no aparecen en el resultado. */
   findByScopes(scopes: readonly string[]): Promise<readonly Service[]>;
+  /** Ordenados por scope. */
   listByApplication(applicationKey: string): Promise<readonly Service[]>;
   /** Devuelve `false`, sin escribir, si el scope ya existe. */
   insert(service: Service): Promise<boolean>;

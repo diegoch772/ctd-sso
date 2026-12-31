@@ -2,7 +2,7 @@
 
 Decide qué aplicación del grupo bsc puede consumir qué servicio de otra, y lo acredita con tokens de acceso que cada API valida por su cuenta.
 
-> En desarrollo. Están implementados los casos de uso del registro y la emisión y verificación de tokens. Todavía no hay persistencia ni endpoints HTTP: el servidor arranca, pero no expone rutas.
+> En desarrollo. Están implementados el registro, con su persistencia en MongoDB, y la emisión y verificación de tokens. Todavía no hay endpoints HTTP: el servidor arranca, pero no expone rutas.
 
 ## Documentación
 
@@ -32,6 +32,7 @@ flowchart LR
 | TypeScript | 6.0 | Lenguaje |
 | Fastify | 5 | HTTP |
 | TypeBox | 1 | Validación |
+| MongoDB (driver oficial) | 8 | Persistencia |
 | jose | 6 | JWT y JWKS |
 | Jest | 30 | Pruebas |
 
@@ -60,9 +61,10 @@ Requiere Node.js 24. Con nvm, `nvm install` lee la versión de `.nvmrc`.
 npm ci
 ```
 
-Crea un archivo `.env` con las variables obligatorias y arranca en desarrollo:
+Copia `.env.example` como `.env`, ajusta los valores y arranca en desarrollo:
 
 ```bash
+cp .env.example .env
 npm run dev
 ```
 
@@ -70,7 +72,7 @@ npm run dev
 |---|---|
 | `npm run check` | Todas las comprobaciones: tipos, lint, formato, dependencias, duplicación y pruebas unitarias |
 | `npm test` | Pruebas unitarias con cobertura (mínimo 90 %) |
-| `npm run test:integration` | Pruebas de integración |
+| `npm run test:integration` | Pruebas de integración. Necesitan `SSO_TEST_MONGO_URI` |
 | `npm run format` | Aplica el formato |
 | `npm run build` | Compila a `dist/` |
 | `npm start` | Ejecuta lo compilado |
