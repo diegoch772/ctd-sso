@@ -1,0 +1,399 @@
+openapi: 3.1.0
+info:
+  title: SSO
+  description: "Servidor de autorización del grupo bsc. Todas las respuestas
+    incluyen el header X-Codigo-Seguimiento: el recibido si era un UUID, o uno
+    nuevo."
+  version: 0.1.0
+components:
+  securitySchemes:
+    clientCredentials:
+      type: http
+      scheme: basic
+      description: client_id y client_secret de la aplicación
+  schemas: {}
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Indica si el proceso está vivo, sin comprobar dependencias
+      tags:
+        - Salud
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - appId
+                  - servicio
+                  - secuencia
+                  - status
+                  - codigoApp
+                  - mensaje
+                  - fecha
+                  - codigoSeguimiento
+                  - data
+                  - error
+                properties:
+                  appId:
+                    type: string
+                  servicio:
+                    type: string
+                  secuencia:
+                    type: string
+                  status:
+                    type: integer
+                  codigoApp:
+                    type: string
+                  mensaje:
+                    type: string
+                  fecha:
+                    type: string
+                    format: date-time
+                  codigoSeguimiento:
+                    type: string
+                    format: uuid
+                  data:
+                    type: object
+                    required:
+                      - checks
+                    properties:
+                      checks:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - name
+                            - status
+                          properties:
+                            name:
+                              type: string
+                            status:
+                              enum:
+                                - ok
+                                - failed
+                  error:
+                    type: "null"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: "Indica si puede atender tráfico: comprueba MongoDB y las claves de
+        firma"
+      tags:
+        - Salud
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - appId
+                  - servicio
+                  - secuencia
+                  - status
+                  - codigoApp
+                  - mensaje
+                  - fecha
+                  - codigoSeguimiento
+                  - data
+                  - error
+                properties:
+                  appId:
+                    type: string
+                  servicio:
+                    type: string
+                  secuencia:
+                    type: string
+                  status:
+                    type: integer
+                  codigoApp:
+                    type: string
+                  mensaje:
+                    type: string
+                  fecha:
+                    type: string
+                    format: date-time
+                  codigoSeguimiento:
+                    type: string
+                    format: uuid
+                  data:
+                    type: object
+                    required:
+                      - checks
+                    properties:
+                      checks:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - name
+                            - status
+                          properties:
+                            name:
+                              type: string
+                            status:
+                              enum:
+                                - ok
+                                - failed
+                  error:
+                    type: "null"
+        "503":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - appId
+                  - servicio
+                  - secuencia
+                  - status
+                  - codigoApp
+                  - mensaje
+                  - fecha
+                  - codigoSeguimiento
+                  - data
+                  - error
+                properties:
+                  appId:
+                    type: string
+                  servicio:
+                    type: string
+                  secuencia:
+                    type: string
+                  status:
+                    type: integer
+                  codigoApp:
+                    type: string
+                  mensaje:
+                    type: string
+                  fecha:
+                    type: string
+                    format: date-time
+                  codigoSeguimiento:
+                    type: string
+                    format: uuid
+                  data:
+                    type: "null"
+                  error:
+                    type: object
+                    required:
+                      - checks
+                    properties:
+                      checks:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - name
+                            - status
+                          properties:
+                            name:
+                              type: string
+                            status:
+                              enum:
+                                - ok
+                                - failed
+  /oauth/token:
+    post:
+      operationId: issueToken
+      summary: Emite un token de acceso para una API
+      tags:
+        - OAuth
+      description: Flujo client credentials de OAuth 2.0 (RFC 6749, sección 4.4)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - grant_type
+                - scope
+              properties:
+                grant_type:
+                  type: string
+                  description: Siempre `client_credentials`
+                scope:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: Scopes `<aplicación>:<servicio>` separados por espacios, todos de
+                    una aplicación
+      security:
+        - clientCredentials: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                  - scope
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    enum:
+                      - Bearer
+                  expires_in:
+                    type: integer
+                    description: Segundos de vida del token
+                  scope:
+                    type: string
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - error_description
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - error_description
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+        "429":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - error_description
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+        "500":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - error_description
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+  /.well-known/jwks.json:
+    get:
+      operationId: getJwks
+      summary: Claves públicas para verificar los tokens (RFC 7517)
+      tags:
+        - OAuth
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - keys
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - kty
+                        - use
+                        - alg
+                        - kid
+                        - n
+                        - e
+                      properties:
+                        kty:
+                          type: string
+                          enum:
+                            - RSA
+                        use:
+                          type: string
+                          enum:
+                            - sig
+                        alg:
+                          type: string
+                          enum:
+                            - RS256
+                        kid:
+                          type: string
+                        n:
+                          type: string
+                        e:
+                          type: string
+  /.well-known/oauth-authorization-server:
+    get:
+      operationId: getServerMetadata
+      summary: Metadatos del servidor de autorización (RFC 8414)
+      tags:
+        - OAuth
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - issuer
+                  - token_endpoint
+                  - jwks_uri
+                  - grant_types_supported
+                  - response_types_supported
+                  - token_endpoint_auth_methods_supported
+                properties:
+                  issuer:
+                    type: string
+                  token_endpoint:
+                    type: string
+                  jwks_uri:
+                    type: string
+                  grant_types_supported:
+                    type: array
+                    items:
+                      type: string
+                  response_types_supported:
+                    type: array
+                    items:
+                      type: string
+                  token_endpoint_auth_methods_supported:
+                    type: array
+                    items:
+                      type: string
+tags:
+  - name: OAuth
+    description: Protocolo. Responde con el formato de cada RFC
+  - name: Salud
+    description: Responde con el envelope del grupo

@@ -254,7 +254,8 @@ Protegida por tokens del propio SSO: el SSO se registra a sí mismo como aplicac
 | `POST` | `/oauth/token` | OAuth | RFC 6749, 4.4 y 5 |
 | `GET` | `/.well-known/jwks.json` | JWK Set | RFC 7517 |
 | `GET` | `/.well-known/oauth-authorization-server` | Metadatos | RFC 8414 |
-| `GET` | `/health` | Envelope | Comprueba el proceso y la conexión a MongoDB |
+| `GET` | `/health/live` | Envelope | Estándar, 4.4. Solo el proceso |
+| `GET` | `/health/ready` | Envelope | Estándar, 4.4. Conexión a MongoDB y claves de firma |
 
 Los tres primeros no usan el envelope: sus formatos los fijan las RFC y las librerías cliente dependen de ellos. Es una excepción a la sección 4.1 del estándar y se registra en el ADR 0001 del componente. Aun así, leen y devuelven el header de `codigoSeguimiento` y lo incluyen en sus logs.
 
@@ -342,7 +343,7 @@ La configuración se valida con TypeBox al arrancar.
 | Validación incoherente en las APIs | Una API acepta tokens que debería rechazar (sin comprobar `aud`, confiando en `alg`) | Guía con código en `api-reference.md`; ver la pregunta abierta 2 |
 | Retirada de permisos no inmediata | Un cliente retirado puede seguir llamando hasta 5 minutos | Aceptado (sección 3.1); TTL configurable |
 | Desfase de relojes entre servidores | Tokens rechazados recién emitidos o aceptados ya caducados | NTP en todos los servidores; tolerancia de 30 segundos en la validación |
-| Caída de MongoDB | No se emiten tokens nuevos; los vigentes siguen valiendo y el JWKS se sigue sirviendo desde memoria | Reintentos del cliente; `/health` refleja el estado de la conexión |
+| Caída de MongoDB | No se emiten tokens nuevos; los vigentes siguen valiendo y el JWKS se sigue sirviendo desde memoria | Reintentos del cliente; `/health/ready` refleja el estado de la conexión |
 | Límite de peticiones por instancia | Con varias instancias, el límite efectivo se multiplica | Aceptable en esta versión; un almacén compartido para el límite se valorará si hace falta |
 
 ### 5.2 Preguntas abiertas

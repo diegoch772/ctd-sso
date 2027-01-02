@@ -19,7 +19,7 @@ Las librerías cliente de OAuth y las de validación de JWT leen `access_token`,
 
 ## Decisión
 
-Esos tres endpoints responden con el formato de su RFC, tanto en éxito como en error. El resto de endpoints, incluidos `/health` y la API de administración, usan el envelope.
+Esos tres endpoints responden con el formato de su RFC, tanto en éxito como en error. El resto de endpoints, incluidos los de salud y la API de administración, usan el envelope.
 
 La excepción es solo de formato del cuerpo. Los tres endpoints cumplen la propagación de `codigoSeguimiento`: leen `X-Codigo-Seguimiento`, lo devuelven en la respuesta y lo incluyen en sus logs.
 

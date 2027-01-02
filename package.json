@@ -18,10 +18,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "deps": "depcruise src",
+    "openapi": "node scripts/generate-openapi.ts",
     "dup": "jscpd",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run deps && npm run dup && npm test"
   },
   "dependencies": {
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/type-provider-typebox": "^6.3.1",
     "fastify": "^5.12.10",
     "jose": "^6.3.1",
     "mongodb": "^8.0.0",

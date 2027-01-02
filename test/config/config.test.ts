@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       mongo: { uri: REQUIRED.SSO_MONGO_URI, database: 'sso' },
       signingKeysFile: REQUIRED.SSO_SIGNING_KEYS_FILE,
       token: { ttlSeconds: 300, rateLimitPerMinute: 60 },
+      trustedProxies: [],
     });
   });
 
@@ -24,6 +25,12 @@ describe('loadConfig', () => {
 
     expect(config.port).toBe(8080);
     expect(config.token.ttlSeconds).toBe(300);
+  });
+
+  it('separa los proxies de confianza por comas', () => {
+    const config = loadConfig({ ...REQUIRED, SSO_TRUSTED_PROXIES: '10.0.0.5, 10.1.0.0/16,' });
+
+    expect(config.trustedProxies).toEqual(['10.0.0.5', '10.1.0.0/16']);
   });
 
   it('nombra todas las variables que faltan', () => {

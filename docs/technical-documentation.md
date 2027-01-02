@@ -13,10 +13,10 @@ No gestiona usuarios ni inicios de sesión, no conoce las rutas HTTP de las APIs
 | Módulo | Responsabilidad | Estado |
 |---|---|---|
 | `registry` | Aplicaciones, servicios, secretos de cliente y concesiones | Falta la API |
-| `token` | Emisión y verificación de tokens, claves de firma y JWKS | Faltan los endpoints |
-| `common` | Reloj, identificadores y valores aleatorios | Completo |
+| `token` | Emisión y verificación de tokens, claves de firma y JWKS | Completo |
+| `common` | Reloj, identificadores, valores aleatorios y piezas HTTP compartidas: envelope, errores y salud | Completo |
 
-Un módulo no importa a otro. `token` declara el puerto `ClientAuthorizerPort` con lo que necesita, y el caso de uso `authorize-client` de `registry` lo cumple. La raíz de composición los conecta; `test/modules/token/token-flow.test.ts` muestra cómo.
+Un módulo no importa a otro. `token` declara el puerto `ClientAuthorizerPort` con lo que necesita, y el caso de uso `authorize-client` de `registry` lo cumple. La raíz de composición los conecta en `src/routers/token/index.ts`.
 
 Las reglas de dependencias entre capas y módulos están en `.dependency-cruiser.js` y se comprueban con `npm run deps`.
 
@@ -125,10 +125,26 @@ El token es un JWT con el perfil de RFC 9068, firmado con `RS256`:
 - Firma la clave `activeKid` y se publican todas en el JWKS. Durante una rotación, los tokens de la clave anterior valen mientras esa clave siga en el archivo.
 - Exige claves RSA privadas de 2048 bits o más, con `kid` único. Si algo no cumple, falla sin citar el contenido del archivo.
 
+## Capa HTTP
+
+`src/server/main.ts` carga la configuración y las claves, conecta con MongoDB, crea los índices y solo entonces escucha. Si algo de eso falla, el proceso termina. `src/routers/` instancia los adaptadores y los casos de uso, y `buildApp` monta el servidor con ellos.
+
+- **Seguimiento.** `codigoSeguimiento` es el identificador de petición de Fastify, así que aparece en todas las líneas de log de esa petición.
+- **Errores.** Fuera del protocolo OAuth se responde con el envelope; dentro, con el formato de RFC 6749. En ambos casos un fallo interno se registra completo y al cliente solo se le dice que lo hubo.
+- **Origen del envelope.** Cada ruta que usa el envelope declara su `servicio` y su `secuencia` en `config.origin`.
+- **Cuerpo de `/oauth/token`.** Solo acepta formularios de hasta 8 KB.
+- **Límite de peticiones.** Solo se aplica a `/oauth/token`, donde cada intento cuesta un cálculo de scrypt. Cuenta por IP y en memoria: con varias instancias, el límite efectivo se multiplica por su número.
+- **Proxies.** `X-Forwarded-For` se ignora salvo que la conexión llegue de una dirección de `SSO_TRUSTED_PROXIES`. Aceptarlo siempre permitiría esquivar el límite cambiando el header en cada petición.
+- **Auditoría.** Cada emisión registra `tokenId` (`jti`), cliente, audiencia y scopes; cada rechazo, el cliente y el motivo. Nunca el token ni el secreto.
+
+`api/openapi.yaml` se genera desde los esquemas de las rutas con `npm run openapi`. Una prueba falla si el archivo no coincide con ellas.
+
 ## Pruebas
 
 Las unitarias están en `test/`, con la misma estructura que `src/`. Los casos de uso se prueban contra repositorios en memoria (`test/modules/registry/registry-fixture.ts`) que cumplen el contrato de los puertos.
 
 Ese contrato está escrito como pruebas en `test/modules/registry/repository-contract.ts` y se ejecuta dos veces: contra los repositorios en memoria (`npm test`) y contra MongoDB (`npm run test:integration`). Un cambio en el comportamiento de un repositorio empieza por ahí.
+
+Los endpoints se prueban en `test/server/` con `app.inject`, que pasa la petición a Fastify sin abrir un puerto, y con los repositorios en memoria.
 
 Las de integración necesitan `SSO_TEST_MONGO_URI`, con un usuario que pueda crear y borrar bases de datos. Cada ejecución usa una base nueva, `sso_test_<aleatorio>`, y la borra al terminar.

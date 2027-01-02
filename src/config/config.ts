@@ -13,6 +13,7 @@ const EnvironmentSchema = Type.Object({
   SSO_SIGNING_KEYS_FILE: Type.String({ minLength: 1 }),
   SSO_TOKEN_TTL_SECONDS: Type.Integer({ minimum: 60, maximum: 3600, default: 300 }),
   SSO_TOKEN_RATE_LIMIT: Type.Integer({ minimum: 1, default: 60 }),
+  SSO_TRUSTED_PROXIES: Type.String({ default: '' }),
 });
 
 export interface Config {
@@ -22,6 +23,8 @@ export interface Config {
   readonly mongo: { readonly uri: string; readonly database: string };
   readonly signingKeysFile: string;
   readonly token: { readonly ttlSeconds: number; readonly rateLimitPerMinute: number };
+  /** IP o rangos CIDR cuyo `X-Forwarded-For` se acepta. */
+  readonly trustedProxies: readonly string[];
 }
 
 /**
@@ -40,6 +43,9 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
       ttlSeconds: values.SSO_TOKEN_TTL_SECONDS,
       rateLimitPerMinute: values.SSO_TOKEN_RATE_LIMIT,
     },
+    trustedProxies: values.SSO_TRUSTED_PROXIES.split(',')
+      .map((proxy) => proxy.trim())
+      .filter((proxy) => proxy !== ''),
   };
 }
 
